@@ -1,0 +1,43 @@
+name: Zbuduj IPA
+
+on:
+  push:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  ipa:
+    runs-on: macos-26
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Testy logiki
+        run: |
+          swiftc Sources/Logic.swift Tests/main.swift -o logic-tests
+          ./logic-tests
+
+      - name: Zainstaluj XcodeGen
+        run: brew install xcodegen
+
+      - name: Zbuduj aplikację (bez podpisu)
+        run: |
+          xcodegen generate
+          xcodebuild -project Tabliczka.xcodeproj -scheme Tabliczka \
+            -configuration Release -sdk iphoneos -destination 'generic/platform=iOS' \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
+            build
+
+      - name: Spakuj do IPA
+        run: |
+          mkdir Payload
+          cp -R build/Build/Products/Release-iphoneos/Tabliczka.app Payload/
+          zip -qry Tabliczka.ipa Payload
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Tabliczka-IPA
+          path: Tabliczka.ipa
+          if-no-files-found: error
