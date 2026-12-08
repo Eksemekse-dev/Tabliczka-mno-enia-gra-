@@ -1,0 +1,1 @@
+# Tabliczka-mno-enia-gra-
