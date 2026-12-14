@@ -25,6 +25,10 @@ struct ExamView: View {
         questions.filter { (store.data.examDue[$0.id] ?? .distantPast) <= Date() }.count
     }
 
+    private var canStart: Bool {
+        dueCount > 0 || questions.contains { store.data.examDue[$0.id] == nil }
+    }
+
     var body: some View {
         ZStack {
             GameBackground(id: store.data.background)
@@ -55,9 +59,14 @@ struct ExamView: View {
                                 .font(.subheadline)
                                 .multilineTextAlignment(.center)
                                 .opacity(0.8)
-                            BigButton(title: "Rozpocznij naukę", symbol: "play.fill", tint: .blue) {
+                            if let feedback {
+                                Text(feedback).font(.subheadline.bold()).multilineTextAlignment(.center)
+                            }
+                            BigButton(title: canStart ? "Rozpocznij naukę" : "Wszystko na dziś", subtitle: canStart ? nil : "Wróć, gdy nadejdzie termin powtórki", symbol: "play.fill", tint: .blue) {
                                 nextQuestion()
                             }
+                            .disabled(!canStart)
+                            .opacity(canStart ? 1 : 0.55)
                         }
                         .padding(22)
                         .frame(maxWidth: .infinity)
@@ -128,7 +137,8 @@ struct ExamView: View {
                         .font(.caption)
                         .opacity(0.7)
                 }
-                ForEach(Array(q.choices.enumerated()), id: \.offset) { index, choice in
+                ForEach(q.choices.indices, id: \.self) { index in
+                    let choice = q.choices[index]
                     Button {
                         guard !revealed else { return }
                         if q.type == "choice" {
@@ -267,7 +277,13 @@ struct ExamView: View {
 
         let now = Date()
         let due = pool.filter { (store.data.examDue[$0.id] ?? .distantPast) <= now }
-        let candidates = due.isEmpty ? pool : due
+        let unseen = pool.filter { store.data.examDue[$0.id] == nil }
+        let candidates = due.isEmpty ? unseen : due
+        guard !candidates.isEmpty else {
+            question = nil
+            feedback = "Nie ma już pytań zaplanowanych na teraz. Wróć po kolejnej powtórce."
+            return
+        }
         let lowestLevel = candidates.map { store.data.examMastery[$0.id] ?? 0 }.min() ?? 0
         let weakest = candidates.filter { (store.data.examMastery[$0.id] ?? 0) == lowestLevel }
         question = weakest.randomElement()
