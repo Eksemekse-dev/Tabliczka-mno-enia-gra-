@@ -206,7 +206,7 @@ struct ExamView: View {
                         Button {
                             rateRecall(q, knew: true)
                         } label: {
-                            Text("Umiem  +5 pkt")
+                            Text("Umiem  +10 pkt")
                                 .bold()
                                 .frame(maxWidth: .infinity)
                                 .padding(13)
@@ -258,13 +258,13 @@ struct ExamView: View {
     private func checkChoice(_ q: ExamQuestion) {
         let isCorrect = selected == Set(q.correct)
         store.recordExamAnswer(q.id, correct: isCorrect)
-        feedback = isCorrect ? "Dobrze! +5 punktów" : "Nie tym razem — poprawna odpowiedź jest zaznaczona."
+        feedback = isCorrect ? "Dobrze! +10 punktów" : "Nie tym razem — poprawna odpowiedź jest zaznaczona."
         revealed = true
     }
 
     private func rateRecall(_ q: ExamQuestion, knew: Bool) {
         store.recordExamAnswer(q.id, correct: knew)
-        feedback = knew ? "Dobrze! +5 punktów" : "Dodano do szybszej powtórki."
+        feedback = knew ? "Dobrze! +10 punktów" : "Dodano do szybszej powtórki."
         nextQuestion()
     }
 
