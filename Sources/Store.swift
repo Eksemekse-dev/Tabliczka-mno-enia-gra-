@@ -84,6 +84,8 @@ struct SaveData: Codable {
     var background = "bg.red"
     var icon = "icon.default"
     var mastery: [String: Int] = [:]
+    var examMastery: [String: Int] = [:]
+    var examDue: [String: Date] = [:]
     var potions: [String: Int] = [:]
     var activePotions: [String: Int] = [:]
 
@@ -96,6 +98,8 @@ struct SaveData: Codable {
         background = try c.decodeIfPresent(String.self, forKey: .background) ?? "bg.red"
         icon = try c.decodeIfPresent(String.self, forKey: .icon) ?? "icon.default"
         mastery = try c.decodeIfPresent([String: Int].self, forKey: .mastery) ?? [:]
+        examMastery = try c.decodeIfPresent([String: Int].self, forKey: .examMastery) ?? [:]
+        examDue = try c.decodeIfPresent([String: Date].self, forKey: .examDue) ?? [:]
         potions = try c.decodeIfPresent([String: Int].self, forKey: .potions) ?? [:]
         activePotions = try c.decodeIfPresent([String: Int].self, forKey: .activePotions) ?? [:]
     }
@@ -127,6 +131,21 @@ final class Store {
     func learned(_ fact: Fact, correct: Bool) {
         let now = data.mastery[fact.key] ?? 0
         data.mastery[fact.key] = correct ? min(Trainer.maxMastery, now + 1) : max(0, now - 2)
+    }
+
+    /// Powtórki rozłożone w czasie: 1, 3, 7, 14 i 30 dni.
+    func recordExamAnswer(_ questionID: String, correct: Bool) {
+        let current = data.examMastery[questionID] ?? 0
+        let level = correct ? min(5, current + 1) : max(0, current - 2)
+        data.examMastery[questionID] = level
+
+        if correct {
+            add(5)
+            let intervals: [TimeInterval] = [86_400, 259_200, 604_800, 1_209_600, 2_592_000]
+            data.examDue[questionID] = Date().addingTimeInterval(intervals[max(0, level - 1)])
+        } else {
+            data.examDue[questionID] = Date().addingTimeInterval(60)
+        }
     }
 
     func owns(_ item: ShopItem) -> Bool { data.owned.contains(item.id) }
