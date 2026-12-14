@@ -140,7 +140,7 @@ final class Store {
         data.examMastery[questionID] = level
 
         if correct {
-            add(5)
+            add(10)
             let intervals: [TimeInterval] = [86_400, 259_200, 604_800, 1_209_600, 2_592_000]
             data.examDue[questionID] = Date().addingTimeInterval(intervals[max(0, level - 1)])
         } else {
